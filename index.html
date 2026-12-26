@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#12304a"><link rel="manifest" href="manifest.webmanifest">
+<title>My Production Manager</title>
+<style>
+:root{--navy:#12304a;--blue:#1769aa;--bg:#f2f5f9;--ink:#172536;--muted:#64748b;--line:#e2e8f0;--green:#16845b;--red:#bd3838}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{background:linear-gradient(120deg,#102b43,#1769aa);color:white;padding:20px max(16px,calc((100% - 1080px)/2))}
+header h1{font-size:22px;margin:0}header p{margin:4px 0;color:#dbeafe}.wrap{max-width:1080px;margin:18px auto;padding:0 14px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.stat,.panel{background:#fff;border:1px solid var(--line);border-radius:14px;padding:15px;box-shadow:0 3px 12px #102b4308}
+.stat small,.muted{color:var(--muted)}.num{font-size:27px;font-weight:750}.layout{display:grid;grid-template-columns:330px 1fr;gap:14px;margin-top:14px}
+h2{font-size:17px;margin:0 0 12px}.field{margin:10px 0}.field label{display:block;font-size:13px;font-weight:650;margin-bottom:5px}
+input,select,textarea{width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:9px;font:inherit;background:white;color:var(--ink)}textarea{min-height:65px}
+button{border:0;border-radius:9px;padding:10px 13px;background:var(--blue);color:white;font:inherit;font-weight:650;cursor:pointer}
+button.secondary{background:#eaf1f8;color:#17466c}button.danger{background:#fff0ef;color:var(--red)}button.small{padding:6px 9px;font-size:13px}
+.actions,.toolbar{display:flex;gap:8px;flex-wrap:wrap}.full{width:100%}.toolbar{margin-bottom:10px}.toolbar input{flex:1;min-width:120px}.toolbar select{width:auto}
+.task{background:#fff;border:1px solid var(--line);border-radius:12px;padding:13px;margin:9px 0}.task.done{opacity:.65}.task.done .taskname{text-decoration:line-through}
+.taskname{font-weight:700}.meta{display:flex;gap:7px;flex-wrap:wrap;margin-top:6px;font-size:12px;color:var(--muted)}
+.pill{padding:3px 8px;border-radius:20px;background:#eef2f7}.high{background:#fff0ef;color:#b42318}.low{background:#eaf7ef;color:#167044}
+.task-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}.empty{text-align:center;padding:30px;color:var(--muted)}
+.status{padding:10px;border-radius:10px;background:#eef6ff;color:#17466c;font-size:13px;margin:10px 0}
+.note{font-size:12px;color:var(--muted);line-height:1.5}.alarm{background:#fff8e8;border:1px solid #f5d99b;color:#805b12;padding:10px;border-radius:10px;margin:10px 0}
+@media(max-width:740px){.stats{grid-template-columns:repeat(2,1fr)}.layout{grid-template-columns:1fr}.wrap{margin:12px auto}}
+</style></head>
+<body>
+<header><h1>My Production Manager</h1><p>Personal factory task planner · Version 2.0</p></header>
+<main class="wrap">
+<section class="stats">
+<div class="stat"><small>Total tasks</small><div class="num" id="total">0</div></div>
+<div class="stat"><small>Completed</small><div class="num" id="completed">0</div></div>
+<div class="stat"><small>Pending</small><div class="num" id="pending">0</div></div>
+<div class="stat"><small>Overdue</small><div class="num" id="overdue">0</div></div>
+</section>
+<div class="layout">
+<section class="panel">
+<h2 id="formHeading">＋ Add task</h2>
+<form id="taskForm">
+<input type="hidden" id="editId">
+<div class="field"><label>Task name *</label><input id="title" required maxlength="120" placeholder="e.g. Check line-wise output"></div>
+<div class="field"><label>Department / category</label><select id="category"><option>Production</option><option>Quality</option><option>Purchase</option><option>Maintenance</option><option>Stores / Material</option><option>Dispatch</option><option>Safety / 5S</option><option>Meeting / Follow-up</option><option>Personal</option><option>Other</option></select></div>
+<div class="field"><label>Due date</label><input type="date" id="due"></div>
+<div class="field"><label>Reminder date & time</label><input type="datetime-local" id="remind"></div>
+<div class="field"><label>Priority</label><select id="priority"><option>Medium</option><option>High</option><option>Low</option></select></div>
+<div class="field"><label>Notes</label><textarea id="notes" placeholder="Line, owner, issue, next action..."></textarea></div>
+<div class="actions"><button class="full" id="saveBtn">Save task</button><button type="button" id="cancel" class="secondary" hidden>Cancel</button></div>
+</form>
+<div class="alarm"><b>Reminder setup</b><div class="note">Allow notifications and keep this app open for local timed alerts. For alerts after closing the app, a hosted push-notification server is required.</div></div>
+<button id="enable" class="secondary full">Enable notifications</button>
+<div id="notifyStatus" class="status">Notification permission: checking…</div>
+<button id="test" class="secondary full">Send test notification</button>
+<p class="note">Install this app from Chrome menu → Add to Home screen. HTTPS hosting is required for installation and service-worker features.</p>
+</section>
+<section class="panel">
+<div class="toolbar"><input id="search" placeholder="Search tasks"><select id="filter"><option value="all">All</option><option value="pending">Pending</option><option value="completed">Completed</option><option value="overdue">Overdue</option></select><select id="cat"><option value="all">All categories</option><option>Production</option><option>Quality</option><option>Purchase</option><option>Maintenance</option><option>Stores / Material</option><option>Dispatch</option><option>Safety / 5S</option><option>Meeting / Follow-up</option><option>Personal</option><option>Other</option></select></div>
+<div class="actions"><button id="export" class="secondary small">Export CSV</button><button id="clear" class="danger small">Clear completed</button></div>
+<div id="list"></div>
+<p class="note">Tasks are saved on this device/browser. Use Export CSV for backup. This version does not yet sync between devices.</p>
+</section></div></main>
+<script>
+const $=id=>document.getElementById(id),KEY='mpm-v2-tasks';
+let tasks=[];try{tasks=JSON.parse(localStorage.getItem(KEY)||'[]')}catch{}
+const save=()=>localStorage.setItem(KEY,JSON.stringify(tasks));
+const today=()=>new Date().toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'short',year:'numeric'});
+document.querySelector('header p').textContent='Personal factory task planner · '+today();
+const iso=()=>{let d=new Date();return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10)};
+const overdue=t=>!t.done&&t.due&&t.due<iso();
+const esc=s=>String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function render(){
+$('total').textContent=tasks.length;$('completed').textContent=tasks.filter(t=>t.done).length;$('pending').textContent=tasks.filter(t=>!t.done).length;$('overdue').textContent=tasks.filter(overdue).length;
+let q=$('search').value.toLowerCase(),f=$('filter').value,c=$('cat').value;
+let a=tasks.filter(t=>(!q||(t.title+' '+t.notes+' '+t.category).toLowerCase().includes(q))&&(c==='all'||t.category===c)&&(f==='all'||f==='pending'&&!t.done||f==='completed'&&t.done||f==='overdue'&&overdue(t)));
+a.sort((x,y)=>(x.done-y.done)||(x.due||'9999').localeCompare(y.due||'9999'));
+$('list').innerHTML=a.length?a.map(t=>`<article class="task ${t.done?'done':''}"><div class="taskname">${esc(t.title)}</div><div class="meta"><span class="pill">${esc(t.category)}</span><span class="pill ${t.priority==='High'?'high':t.priority==='Low'?'low':''}">${esc(t.priority)}</span>${t.due?'<span>Due '+esc(t.due)+'</span>':''}${t.remind?'<span>Reminder '+esc(t.remind.replace('T',' '))+'</span>':''}${overdue(t)?'<b style="color:#bd3838">OVERDUE</b>':''}</div>${t.notes?'<p class="note">'+esc(t.notes)+'</p>':''}<div class="task-actions"><button class="small" onclick="toggleTask('${t.id}')">${t.done?'Reopen':'Complete'}</button><button class="secondary small" onclick="editTask('${t.id}')">Edit</button><button class="danger small" onclick="delTask('${t.id}')">Delete</button></div></article>`).join(''):'<div class="empty">No tasks yet. Add your first task.</div>';
+}
+$('taskForm').onsubmit=e=>{e.preventDefault();let id=$('editId').value,old=tasks.find(t=>t.id===id);let t={id:id||crypto.randomUUID(),title:$('title').value.trim(),category:$('category').value,due:$('due').value,remind:$('remind').value,priority:$('priority').value,notes:$('notes').value.trim(),done:old?.done||false,notified:old?.notified||false};if(id)tasks=tasks.map(x=>x.id===id?t:x);else tasks.push(t);save();e.target.reset();$('editId').value='';$('formHeading').textContent='＋ Add task';$('saveBtn').textContent='Save task';$('cancel').hidden=true;render();});
+window.toggleTask=id=>{tasks=tasks.map(t=>t.id===id?{...t,done:!t.done}:t);save();render()};
+window.delTask=id=>{if(confirm('Delete this task?')){tasks=tasks.filter(t=>t.id!==id);save();render()}};
+window.editTask=id=>{let t=tasks.find(x=>x.id===id);$('editId').value=t.id;for(let k of ['title','category','due','remind','priority','notes'])$(k).value=t[k]||'';$('formHeading').textContent='Edit task';$('saveBtn').textContent='Update task';$('cancel').hidden=false;scrollTo({top:0,behavior:'smooth'})};
+$('cancel').onclick=()=>{$('taskForm').reset();$('editId').value='';$('formHeading').textContent='＋ Add task';$('saveBtn').textContent='Save task';$('cancel').hidden=true};
+['search','filter','cat'].forEach(id=>$(id).addEventListener('input',render));
+$('clear').onclick=()=>{if(confirm('Clear completed tasks?')){tasks=tasks.filter(t=>!t.done);save();render()}};
+$('export').onclick=()=>{let rows=[['Task','Category','Due','Reminder','Priority','Status','Notes'],...tasks.map(t=>[t.title,t.category,t.due,t.remind,t.priority,t.done?'Completed':'Pending',t.notes])];let csv=rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\n');let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='production-tasks.csv';a.click();URL.revokeObjectURL(a.href)};
+async function updatePermission(){let s=('Notification'in window)?Notification.permission:'not-supported';$('notifyStatus').textContent='Notification permission: '+s}
+$('enable').onclick=async()=>{if(!('Notification'in window)){alert('Notifications are not supported in this browser.');return}let p=await Notification.requestPermission();updatePermission();if(p==='granted')alert('Notifications enabled. Keep this app open for scheduled reminders in this version.')};
+$('test').onclick=async()=>{if(!('Notification'in window)){alert('Notifications are not supported.');return}if(Notification.permission!=='granted'){alert('First tap Enable notifications.');return}new Notification('My Production Manager',{body:'Test notification is working.'})};
+if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+function checkReminders(){if(!('Notification'in window)||Notification.permission!=='granted')return;let now=Date.now(),changed=false;tasks.forEach(t=>{if(t.remind&&!t.done&&!t.notified&&new Date(t.remind).getTime()<=now){new Notification('Production task reminder',{body:t.title,tag:t.id});t.notified=true;changed=true}});if(changed)save()}
+setInterval(checkReminders,10000);updatePermission();render();
+</script></body></html>
